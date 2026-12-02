@@ -3,7 +3,7 @@ import Foundation
 import RFC_3987
 import Testing
 
-@testable import RFC_2369
+@testable import IETF_RFC_2369
 
 enum `IETF.RFC.2369.List.Header Tests` {}
 

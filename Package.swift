@@ -13,8 +13,8 @@ let package = Package(
     ],
     products: [
         .library(
-            name: "RFC 2369",
-            targets: ["RFC 2369"]
+            name: "IETF RFC 2369",
+            targets: ["IETF RFC 2369"]
         )
     ],
     dependencies: [
@@ -30,7 +30,7 @@ let package = Package(
     ],
     targets: [
         .target(
-            name: "RFC 2369",
+            name: "IETF RFC 2369",
             dependencies: [
                 .product(name: "IETF RFC", package: "ietf-rfc"),
                 .product(name: "RFC 3987", package: "ietf-rfc-3987"),
@@ -40,9 +40,10 @@ let package = Package(
             ]
         ),
         .testTarget(
-            name: "RFC 2369 Tests",
+            name: "IETF RFC 2369 Tests",
             dependencies: [
-                .target(name: "RFC 2369"),
+                .product(name: "RFC 3987", package: "ietf-rfc-3987"),
+                .target(name: "IETF RFC 2369"),
                 .product(name: "Binary", package: "binary"),
             ]
         ),
