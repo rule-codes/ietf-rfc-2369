@@ -208,15 +208,6 @@ extension IETF.RFC.`2369`.List.Post: CustomStringConvertible {
 }
 
 extension IETF.RFC.`2369`.List.Post: Codable {
-    enum CodingKeys: String, CodingKey {
-        case type
-        case uris
-    }
-
-    enum PostType: String, Codable {
-        case uris
-        case noPosting
-    }
 
     public init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
