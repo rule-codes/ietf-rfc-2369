@@ -208,10 +208,9 @@ extension IETF.RFC.`2369`.List.Post: CustomStringConvertible {
 }
 
 extension IETF.RFC.`2369`.List.Post: Codable {
-
     public init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
-        let type = try container.decode(PostType.self, forKey: .type)
+        let type = try container.decode(Kind.self, forKey: .type)
 
         switch type {
         case .uris:
@@ -228,11 +227,11 @@ extension IETF.RFC.`2369`.List.Post: Codable {
 
         switch self {
         case .uris(let iris):
-            try container.encode(PostType.uris, forKey: .type)
+            try container.encode(Kind.uris, forKey: .type)
             try container.encode(iris, forKey: .uris)
 
         case .noPosting:
-            try container.encode(PostType.noPosting, forKey: .type)
+            try container.encode(Kind.noPosting, forKey: .type)
         }
     }
 }

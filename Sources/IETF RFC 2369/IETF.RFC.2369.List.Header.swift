@@ -356,7 +356,7 @@ extension IETF.RFC.`2369`.List.Header: ASCII.Parseable {
                     return code == ASCII.Code.space || code == ASCII.Code.htab
                 } ?? false
             if startsWithFoldingWhitespace, previousPhysicalLineWasNonEmpty, !lines.isEmpty {
-                lines[lines.count - 1].append(contentsOf: line)
+                lines[lines.endIndex - 1].append(contentsOf: line)
             } else if !line.isEmpty {
                 lines.append(line)
             }
