@@ -1,6 +1,6 @@
 import Binary
 import Foundation
-import RFC_3987
+import IETF_RFC_3987
 import Testing
 
 @testable import IETF_RFC_2369

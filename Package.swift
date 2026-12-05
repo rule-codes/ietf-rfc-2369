@@ -33,7 +33,7 @@ let package = Package(
             name: "IETF RFC 2369",
             dependencies: [
                 .product(name: "IETF RFC", package: "ietf-rfc"),
-                .product(name: "RFC 3987", package: "ietf-rfc-3987"),
+                .product(name: "IETF RFC 3987", package: "ietf-rfc-3987"),
                 .product(name: "Parser", package: "parser"),
                 .product(name: "ASCII", package: "ascii"),
                 .product(name: "Binary", package: "binary"),
@@ -42,7 +42,7 @@ let package = Package(
         .testTarget(
             name: "IETF RFC 2369 Tests",
             dependencies: [
-                .product(name: "RFC 3987", package: "ietf-rfc-3987"),
+                .product(name: "IETF RFC 3987", package: "ietf-rfc-3987"),
                 .target(name: "IETF RFC 2369"),
                 .product(name: "Binary", package: "binary"),
             ]
