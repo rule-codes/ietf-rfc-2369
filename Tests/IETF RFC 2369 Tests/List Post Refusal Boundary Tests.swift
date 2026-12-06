@@ -2,9 +2,9 @@ import IETF_RFC_2369
 import IETF_RFC_3987
 import Testing
 
-enum `List Post Error Boundary Tests` {}
+enum `List Post Refusal Boundary Tests` {}
 
-extension `List Post Error Boundary Tests` {
+extension `List Post Refusal Boundary Tests` {
     @Suite
     struct `List-Post error boundaries` {
         @Test
