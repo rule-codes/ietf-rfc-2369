@@ -1,6 +1,6 @@
 # ietf-rfc-2369
 
-Use this package when you add or read the RFC 2369 mailing list header fields of an email: `List-Help`, `List-Unsubscribe`, `List-Subscribe`, `List-Post`, `List-Owner` and `List-Archive`. Start from `IETF.RFC.`2369`.List.Header`, and use `IETF.RFC.`2369`.List.Post` for the `List-Post` value on its own. For one-click unsubscribe with `List-Unsubscribe-Post`, use swift-rfc-8058.
+Use this package when you add or read the RFC 2369 mailing list header fields of an email: `List-Help`, `List-Unsubscribe`, `List-Subscribe`, `List-Post`, `List-Owner` and `List-Archive`. Start from `IETF.RFC.`2369`.List.Header`, and use `IETF.RFC.`2369`.List.Post` for the `List-Post` value on its own. For one-click unsubscribe with `List-Unsubscribe-Post`, use ietf-rfc-8058.
 
 ## Laws
 
