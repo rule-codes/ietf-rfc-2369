@@ -1,5 +1,5 @@
 import Parser
 
 extension IETF.RFC.`2369` {
-    public enum Parse {}
+    @frozen public enum Parse {}
 }

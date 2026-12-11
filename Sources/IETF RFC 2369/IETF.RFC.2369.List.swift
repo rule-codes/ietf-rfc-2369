@@ -1,4 +1,4 @@
 extension IETF.RFC.`2369` {
 
-    public enum List {}
+    @frozen public enum List {}
 }

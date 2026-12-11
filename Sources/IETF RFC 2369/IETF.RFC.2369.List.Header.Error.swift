@@ -1,6 +1,6 @@
 extension IETF.RFC.`2369`.List.Header {
 
-    public enum Error: Swift::Error, Sendable, Equatable, CustomStringConvertible {
+    @frozen public enum Error: Swift::Error, Sendable, Equatable, CustomStringConvertible {
         case invalidIRI(_ value: String)
     }
 }

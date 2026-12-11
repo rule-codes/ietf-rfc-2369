@@ -3,7 +3,7 @@ public import Binary
 
 extension IETF.RFC.`2369`.List {
 
-    public struct Header: Hashable, Sendable, Codable {
+    @frozen public struct Header: Hashable, Sendable, Codable {
 
         public let help: IETF.RFC.`3987`.IRI?
 
