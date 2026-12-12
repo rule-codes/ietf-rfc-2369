@@ -68,7 +68,7 @@ extension IETF.RFC.`2369`.List.Post: ASCII.Serializable, Binary.Serializable {
 extension IETF.RFC.`2369`.List.Post: ASCII.Parseable {
 
     public init(_ string: some StringProtocol) throws(Error) {
-        try self.init(ascii: string.utf8.map(Byte.init(bitPattern:)))
+        try self.init(ascii: string.utf8.lazy.map(Byte.init(bitPattern:)))
     }
 
     public init<Bytes: Swift::Collection>(ascii bytes: Bytes) throws(Error)
@@ -187,9 +187,7 @@ extension IETF.RFC.`2369`.List.Post: ASCII.Parseable {
 extension IETF.RFC.`2369`.List.Post: Swift::RawRepresentable {
     public typealias RawValue = String
 
-    public var rawValue: String {
-        String(decoding: serialized, as: UTF8.self)
-    }
+    public var rawValue: String { text }
 
     public init?(rawValue: String) {
         do throws(Error) {
@@ -202,9 +200,7 @@ extension IETF.RFC.`2369`.List.Post: Swift::RawRepresentable {
 
 extension IETF.RFC.`2369`.List.Post: CustomStringConvertible {
 
-    public var description: String {
-        String(decoding: serialized, as: UTF8.self)
-    }
+    public var description: String { text }
 }
 
 extension IETF.RFC.`2369`.List.Post: Codable {
@@ -232,6 +228,29 @@ extension IETF.RFC.`2369`.List.Post: Codable {
 
         case .noPosting:
             try container.encode(Kind.noPosting, forKey: .type)
+        }
+    }
+}
+
+extension IETF.RFC.`2369`.List.Post {
+
+    var text: String {
+        switch self {
+        case .noPosting:
+            return "NO"
+
+        case .uris(let iris):
+            var count = 0
+            for iri in iris { count += iri.value.utf8.count + 2 }
+            var text = ""
+            text.reserveCapacity(count + 2 * iris.dropFirst().count)
+            for (index, iri) in iris.enumerated() {
+                if index > 0 { text += ", " }
+                text += "<"
+                text += iri.value
+                text += ">"
+            }
+            return text
         }
     }
 }

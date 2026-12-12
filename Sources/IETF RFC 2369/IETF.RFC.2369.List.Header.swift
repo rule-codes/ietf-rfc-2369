@@ -246,7 +246,7 @@ extension IETF.RFC.`2369`.List.Header: ASCII.Serializable, Binary.Serializable {
 extension IETF.RFC.`2369`.List.Header: ASCII.Parseable {
 
     public init(_ string: some StringProtocol) throws(Error) {
-        try self.init(ascii: string.utf8.map(Byte.init(bitPattern:)))
+        try self.init(ascii: string.utf8.lazy.map(Byte.init(bitPattern:)))
     }
 
     public init<Bytes: Swift::Collection>(ascii bytes: Bytes) throws(Error)

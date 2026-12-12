@@ -14,10 +14,10 @@ extension IETF.RFC.`2369`.List.Post.Error {
             return "List-Post value cannot be empty"
 
         case .invalidIRI(let value):
-            return "Invalid IRI in List-Post: '\(value)'"
+            return IETF.RFC.`2369`.List.quoted("Invalid IRI in List-Post: ", value)
 
         case .noURIs(let value):
-            return "No valid URIs found in List-Post: '\(value)'"
+            return IETF.RFC.`2369`.List.quoted("No valid URIs found in List-Post: ", value)
         }
     }
 }

@@ -43,5 +43,15 @@ extension `IETF.RFC.2369.List.Post Tests` {
             let post = try IETF.RFC.`2369`.List.Post("<mailto:list@host.com?subject=a(b)>")
             #expect(post == .uris([IETF.RFC.`3987`.IRI("mailto:list@host.com?subject=a(b)")]))
         }
+
+        @Test
+        func `Description of several IRIs matches the serialized bytes`() {
+            let post = IETF.RFC.`2369`.List.Post.uris([
+                IETF.RFC.`3987`.IRI("mailto:list@host.com"),
+                IETF.RFC.`3987`.IRI("https://host.com/post"),
+            ])
+            #expect(post.description == "<mailto:list@host.com>, <https://host.com/post>")
+            #expect(post.rawValue == String(decoding: post.serialized, as: UTF8.self))
+        }
     }
 }
