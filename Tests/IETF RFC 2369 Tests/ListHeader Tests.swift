@@ -285,7 +285,7 @@ extension `IETF.RFC.2369.List.Header Tests` {
             #expect(set.count == 2)
         }
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `List.Header is Sendable`() async {
             let headers = IETF.RFC.`2369`.List.Header(
                 help: IETF.RFC.`3987`.IRI("https://example.com/help")
