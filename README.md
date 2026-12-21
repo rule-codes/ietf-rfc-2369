@@ -1,11 +1,42 @@
 # ietf-rfc-2369
 
-Use this package when you add or read the RFC 2369 mailing list header fields of an email: `List-Help`, `List-Unsubscribe`, `List-Subscribe`, `List-Post`, `List-Owner` and `List-Archive`. Start from `IETF.RFC.`2369`.List.Header`, and use `IETF.RFC.`2369`.List.Post` for the `List-Post` value on its own. For one-click unsubscribe with `List-Unsubscribe-Post`, use ietf-rfc-8058.
+Use this package when you add or read the RFC 2369 mailing list header fields of an email: List-Help, List-Unsubscribe, List-Subscribe, List-Post, List-Owner and List-Archive.
 
-## Laws
+Class: standard.
 
-- Every URI is written inside angle brackets, and several URIs in one field are joined with a comma and a space. A list that is nil or empty writes no field.
-- `IETF.RFC.`2369`.List.Post.noPosting` is written as `NO`, and parsing accepts `NO` in any case.
-- Parsing a `List-Post` value skips comments in parentheses, nested ones too, except inside angle brackets. It fails when nothing is left, or when no URI in angle brackets remains. URIs keep their order.
-- Parsing header text matches field names ignoring case and ignores other fields. A line that starts with a space or tab continues the field before it, unless an empty line comes between them.
-- Parsing header text never fails on a bad value. A URI that isn't a valid IRI is left out, a `List-Post` value that doesn't parse leaves `post` nil, and `List-Help` and `List-Archive` keep only their first URI.
+Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence), from €1,000 a year.
+
+## Install
+
+- `.package(url: "https://github.com/rule-codes/ietf-rfc-2369", branch: "main")`
+- `.product(name: "IETF RFC 2369", package: "ietf-rfc-2369")`
+
+## Products
+
+- `IETF RFC 2369` (library)
+
+## Platforms
+
+- macOS 27
+- iOS 27
+- tvOS 27
+- watchOS 27
+- visionOS 27
+
+## Interface
+
+### IETF_RFC_2369
+
+- `IETF.RFC.2369` (enum)
+- `IETF.RFC.2369.List` (enum)
+- `IETF.RFC.2369.List.Header` (struct)
+- `IETF.RFC.2369.List.Header.Error` (enum)
+- `IETF.RFC.2369.List.Header.Parse` (struct)
+- `IETF.RFC.2369.List.Header.Parse.Error` (enum)
+- `IETF.RFC.2369.List.Header.Parse.Failure` (typealias)
+- `IETF.RFC.2369.List.Header.Parse.Output` (typealias)
+- `IETF.RFC.2369.List.Header.RawValue` (typealias)
+- `IETF.RFC.2369.List.Post` (enum)
+- `IETF.RFC.2369.List.Post.Error` (enum)
+- `IETF.RFC.2369.List.Post.RawValue` (typealias)
+- `IETF.RFC.2369.Parse` (enum)
