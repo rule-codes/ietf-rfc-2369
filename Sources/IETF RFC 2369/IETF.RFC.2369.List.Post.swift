@@ -3,7 +3,7 @@ public import Binary
 
 extension IETF.RFC.`2369`.List {
 
-    @frozen public enum Post: Hashable, Sendable {
+    @frozen public enum Post: Hashable {
 
         case uris([IETF.RFC.`3987`.IRI])
 
