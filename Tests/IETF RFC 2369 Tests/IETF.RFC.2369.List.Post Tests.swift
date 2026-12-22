@@ -52,6 +52,12 @@ extension `IETF.RFC.2369.List.Post Tests` {
             ])
             #expect(post.description == "<mailto:list@host.com>, <https://host.com/post>")
             #expect(post.rawValue == String(decoding: post.serialized, as: UTF8.self))
+            #expect(IETF.RFC.`2369`.List.Post(rawValue: post.rawValue) == post)
+        }
+
+        @Test
+        func `A raw value without a URI or NO gives no post`() {
+            #expect(IETF.RFC.`2369`.List.Post(rawValue: "mailto:list@host.com") == nil)
         }
     }
 }

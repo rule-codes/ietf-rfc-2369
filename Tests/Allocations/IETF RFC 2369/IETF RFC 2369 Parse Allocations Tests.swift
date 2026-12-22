@@ -9,14 +9,6 @@
 
         static let post = "<mailto:list@host.com>"
 
-        static func header(ascii bytes: [Byte]) -> IETF.RFC.`2369`.List.Header? {
-            do throws(IETF.RFC.`2369`.List.Header.Error) {
-                return try IETF.RFC.`2369`.List.Header(ascii: bytes)
-            } catch {
-                return nil
-            }
-        }
-
         static func post(ascii bytes: [Byte]) -> IETF.RFC.`2369`.List.Post? {
             do throws(IETF.RFC.`2369`.List.Post.Error) {
                 return try IETF.RFC.`2369`.List.Post(ascii: bytes)
@@ -36,7 +28,7 @@
         func `IETF.RFC.2369.List.Header.init(ascii:) parses a header`() {
             let bytes = Self.header.utf8.map(Byte.init(bitPattern:))
             Self.record("IETF.RFC.`2369`.List.Header.init(ascii:)", expected: 24) {
-                Benchmark.consume(Self.header(ascii: bytes))
+                Benchmark.consume(IETF.RFC.`2369`.List.Header(ascii: bytes))
             }
         }
 

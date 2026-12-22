@@ -245,11 +245,11 @@ extension IETF.RFC.`2369`.List.Header: ASCII.Serializable, Binary.Serializable {
 
 extension IETF.RFC.`2369`.List.Header: ASCII.Parseable {
 
-    public init(_ string: some StringProtocol) throws(Error) {
-        try self.init(ascii: string.utf8.lazy.map(Byte.init(bitPattern:)))
+    public init(_ string: some StringProtocol) {
+        self.init(ascii: string.utf8.lazy.map(Byte.init(bitPattern:)))
     }
 
-    public init<Bytes: Swift::Collection>(ascii bytes: Bytes) throws(Error)
+    public init<Bytes: Swift::Collection>(ascii bytes: Bytes)
     where Bytes.Element == Byte {
         let byteArray = Array(bytes)
 
@@ -441,12 +441,8 @@ extension IETF.RFC.`2369`.List.Header: Swift::RawRepresentable {
         String(decoding: serialized, as: UTF8.self)
     }
 
-    public init?(rawValue: String) {
-        do throws(Error) {
-            try self.init(rawValue)
-        } catch {
-            return nil
-        }
+    public init(rawValue: String) {
+        self.init(rawValue)
     }
 }
 

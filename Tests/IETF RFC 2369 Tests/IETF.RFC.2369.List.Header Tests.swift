@@ -10,7 +10,7 @@ extension `IETF.RFC.2369.List.Header Tests` {
         func `List-Post NO with RFC 822 comment survives Header parsing per RFC 2369 section 3.4`()
             throws
         {
-            let header = try IETF.RFC.`2369`.List.Header(
+            let header = IETF.RFC.`2369`.List.Header(
                 "List-Post: NO (posting not allowed on this list)\r\n"
             )
             #expect(header.post == .noPosting)
@@ -21,7 +21,7 @@ extension `IETF.RFC.2369.List.Header Tests` {
             `List-Post moderator URI with RFC 822 comment survives Header parsing per RFC 2369 section 3.4`()
             throws
         {
-            let header = try IETF.RFC.`2369`.List.Header(
+            let header = IETF.RFC.`2369`.List.Header(
                 "List-Post: <mailto:moderator@host.com> (Postings are Moderated)\r\n"
             )
             #expect(header.post == .uris([IETF.RFC.`3987`.IRI("mailto:moderator@host.com")]))
@@ -31,7 +31,7 @@ extension `IETF.RFC.2369.List.Header Tests` {
         func `Folded List-Unsubscribe continuation line is unfolded per RFC 822 section 3.1.1`()
             throws
         {
-            let header = try IETF.RFC.`2369`.List.Header(
+            let header = IETF.RFC.`2369`.List.Header(
                 "List-Unsubscribe: <mailto:unsubscribe-a@example.com>,\r\n <mailto:unsubscribe-b@example.com>\r\n"
             )
             #expect(header.unsubscribe?.count == 2)
@@ -42,7 +42,7 @@ extension `IETF.RFC.2369.List.Header Tests` {
 
         @Test
         func `Folded RFC 2369 section 2 List-Help example parses both URIs`() throws {
-            let header = try IETF.RFC.`2369`.List.Header(
+            let header = IETF.RFC.`2369`.List.Header(
                 "List-Help: <ftp://ftp.host.com/list.txt> (FTP),\r\n\t<mailto:list@host.com?subject=help>\r\n"
             )
             #expect(header.help == IETF.RFC.`3987`.IRI("ftp://ftp.host.com/list.txt"))
@@ -50,7 +50,7 @@ extension `IETF.RFC.2369.List.Header Tests` {
 
         @Test
         func `Field value entirely on a continuation line is unfolded`() throws {
-            let header = try IETF.RFC.`2369`.List.Header(
+            let header = IETF.RFC.`2369`.List.Header(
                 "List-Archive:\r\n <https://example.com/archive>\r\n"
             )
             #expect(header.archive == IETF.RFC.`3987`.IRI("https://example.com/archive"))
@@ -58,10 +58,40 @@ extension `IETF.RFC.2369.List.Header Tests` {
 
         @Test
         func `Whitespace-led line after a blank line does not fold into the previous field`() throws {
-            let header = try IETF.RFC.`2369`.List.Header(
+            let header = IETF.RFC.`2369`.List.Header(
                 "List-Help: <https://example.com/help>\r\n\r\n <https://example.com/other>\r\n"
             )
             #expect(header.help == IETF.RFC.`3987`.IRI("https://example.com/help"))
+        }
+
+        @Test
+        func `Every field is written on its own line, as text and as ASCII codes, and read back`() {
+            let header = IETF.RFC.`2369`.List.Header(
+                help: "https://host.com/help",
+                unsubscribe: ["mailto:list@host.com?subject=unsubscribe", "https://host.com/unsubscribe"],
+                subscribe: ["mailto:list@host.com?subject=subscribe", "https://host.com/subscribe"],
+                post: .uris(["mailto:list@host.com"]),
+                owner: ["mailto:listmom@host.com", "https://host.com/owner"],
+                archive: "https://host.com/archive"
+            )
+            let text = """
+                List-Help: <https://host.com/help>\r
+                List-Unsubscribe: <mailto:list@host.com?subject=unsubscribe>, <https://host.com/unsubscribe>\r
+                List-Subscribe: <mailto:list@host.com?subject=subscribe>, <https://host.com/subscribe>\r
+                List-Post: <mailto:list@host.com>\r
+                List-Owner: <mailto:listmom@host.com>, <https://host.com/owner>\r
+                List-Archive: <https://host.com/archive>\r
+
+                """
+            #expect(header.description == text)
+            #expect(header.rawValue == text)
+            #expect(String(decoding: header.codes.map(\.underlying), as: UTF8.self) == text)
+            #expect(IETF.RFC.`2369`.List.Header(rawValue: text) == header)
+        }
+
+        @Test
+        func `A field without a readable IRI is left out`() {
+            #expect(IETF.RFC.`2369`.List.Header("List-Help: <no scheme>\r\n") == IETF.RFC.`2369`.List.Header())
         }
     }
 }
