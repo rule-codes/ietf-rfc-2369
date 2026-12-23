@@ -203,35 +203,6 @@ extension IETF.RFC.`2369`.List.Post: CustomStringConvertible {
     public var description: String { text }
 }
 
-extension IETF.RFC.`2369`.List.Post: Codable {
-    public init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
-        let type = try container.decode(Kind.self, forKey: .type)
-
-        switch type {
-        case .uris:
-            let uris = try container.decode([IETF.RFC.`3987`.IRI].self, forKey: .uris)
-            self = .uris(uris)
-
-        case .noPosting:
-            self = .noPosting
-        }
-    }
-
-    public func encode(to encoder: any Encoder) throws {
-        var container = encoder.container(keyedBy: CodingKeys.self)
-
-        switch self {
-        case .uris(let iris):
-            try container.encode(Kind.uris, forKey: .type)
-            try container.encode(iris, forKey: .uris)
-
-        case .noPosting:
-            try container.encode(Kind.noPosting, forKey: .type)
-        }
-    }
-}
-
 extension IETF.RFC.`2369`.List.Post {
 
     var text: String {

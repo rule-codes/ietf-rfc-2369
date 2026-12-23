@@ -1,5 +1,4 @@
 import Binary
-import Foundation
 import IETF_RFC_3987
 import Testing
 
@@ -231,35 +230,6 @@ extension `IETF.RFC.2369.List.Header Tests` {
             let uris = IETF.RFC.`2369`.List.Post.uris([IETF.RFC.`3987`.IRI("mailto:list@example.com")])
             let uriBytes = [Byte](uris)
             #expect(uriBytes == [Byte](utf8: "<mailto:list@example.com>"))
-        }
-
-        @Test
-        func `List.Header is Codable`() throws {
-            let original = IETF.RFC.`2369`.List.Header(
-                help: IETF.RFC.`3987`.IRI("https://example.com/help"),
-                unsubscribe: [IETF.RFC.`3987`.IRI("https://example.com/unsubscribe")],
-                post: .noPosting
-            )
-
-            let encoded = try JSONEncoder().encode(original)
-            let decoded = try JSONDecoder().decode(IETF.RFC.`2369`.List.Header.self, from: encoded)
-
-            #expect(decoded.help == original.help)
-            #expect(decoded.unsubscribe == original.unsubscribe)
-            #expect(decoded.post == original.post)
-        }
-
-        @Test
-        func `List.Post is Codable`() throws {
-            let urisPost = IETF.RFC.`2369`.List.Post.uris([IETF.RFC.`3987`.IRI("mailto:list@example.com")])
-            let encodedURIs = try JSONEncoder().encode(urisPost)
-            let decodedURIs = try JSONDecoder().decode(IETF.RFC.`2369`.List.Post.self, from: encodedURIs)
-            #expect(decodedURIs == urisPost)
-
-            let noPost = IETF.RFC.`2369`.List.Post.noPosting
-            let encodedNo = try JSONEncoder().encode(noPost)
-            let decodedNo = try JSONDecoder().decode(IETF.RFC.`2369`.List.Post.self, from: encodedNo)
-            #expect(decodedNo == noPost)
         }
 
         @Test
