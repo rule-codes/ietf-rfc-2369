@@ -24,6 +24,12 @@ extension `List Post Refusal Boundary Tests` {
         }
 
         @Test
+        func `a stray closing bracket does not read the URI before it again`() throws {
+            let post = try IETF.RFC.`2369`.List.Post("<mailto:a@host.com> >")
+            #expect(post == .uris([IETF.RFC.`3987`.IRI("mailto:a@host.com")]))
+        }
+
+        @Test
         func `several URIs keep their order`() throws {
             let post = try IETF.RFC.`2369`.List.Post("<mailto:a@host.com>, <https://host.com/post>")
             #expect(post == .uris([IETF.RFC.`3987`.IRI("mailto:a@host.com"), IETF.RFC.`3987`.IRI("https://host.com/post")]))

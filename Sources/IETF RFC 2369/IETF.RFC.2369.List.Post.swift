@@ -68,119 +68,111 @@ extension IETF.RFC.`2369`.List.Post: ASCII.Serializable, Binary.Serializable {
 extension IETF.RFC.`2369`.List.Post: ASCII.Parseable {
 
     public init(_ string: some StringProtocol) throws(Error) {
-        try self.init(ascii: string.utf8.lazy.map(Byte.init(bitPattern:)))
+        let text = String(string)
+        try self.init(parsing: text.utf8.lazy.map(Byte.init(bitPattern:)))
     }
 
     public init<Bytes: Swift::Collection>(ascii bytes: Bytes) throws(Error)
     where Bytes.Element == Byte {
+        try self.init(parsing: [Byte](bytes))
+    }
 
-        var byteArray: [Byte] = []
-        var commentDepth = 0
-        var inAngleBrackets = false
-        for byte in bytes {
-            let code: ASCII.Code?
-            do throws(ASCII.Code.Error) {
-                code = try ASCII.Code(byte)
-            } catch {
-                code = nil
-            }
-            if !inAngleBrackets, code == ASCII.Code.leftParenthesis {
-                commentDepth += 1
-                continue
-            }
-            if !inAngleBrackets, code == ASCII.Code.rightParenthesis, commentDepth > 0 {
-                commentDepth -= 1
-                continue
-            }
-            guard commentDepth == 0 else { continue }
-            if code == ASCII.Code.lessThanSign {
-                inAngleBrackets = true
-            } else if code == ASCII.Code.greaterThanSign {
-                inAngleBrackets = false
-            }
-            byteArray.append(byte)
-        }
-
-        while let firstByte = byteArray.first {
-            let code: ASCII.Code?
-            do throws(ASCII.Code.Error) {
-                code = try ASCII.Code(firstByte)
-            } catch {
-                code = nil
-            }
-            guard code == ASCII.Code.space || code == ASCII.Code.htab else { break }
-            byteArray.removeFirst()
-        }
-        while let lastByte = byteArray.last {
-            let code: ASCII.Code?
-            do throws(ASCII.Code.Error) {
-                code = try ASCII.Code(lastByte)
-            } catch {
-                code = nil
-            }
-            guard code == ASCII.Code.space || code == ASCII.Code.htab else { break }
-            byteArray.removeLast()
-        }
-
-        guard !byteArray.isEmpty else { throw Error.empty }
-
-        if byteArray.count == 2 {
-            let first: ASCII.Code?
-            do throws(ASCII.Code.Error) {
-                first = try ASCII.Code(byteArray[0])
-            } catch {
-                first = nil
-            }
-            let second: ASCII.Code?
-            do throws(ASCII.Code.Error) {
-                second = try ASCII.Code(byteArray[1])
-            } catch {
-                second = nil
-            }
-            if let first, let second,
-                first == ASCII.Code.N || first == ASCII.Code.n,
-                second == ASCII.Code.O || second == ASCII.Code.o
-            {
-                self = .noPosting
-                return
-            }
-        }
-
+    init<Bytes: Swift::Collection<Byte>>(parsing bytes: Bytes) throws(Error) {
+        var length = 0
+        var trailing = 0
+        var first: Byte?
+        var last: Byte?
+        var head: Bytes.Index?
+        var tail = bytes.startIndex
+        var opening: Bytes.Index?
         var iris: [IETF.RFC.`3987`.IRI] = []
-        var current: [Byte] = []
-        var inBrackets = false
 
-        for byte in byteArray {
-            let code: ASCII.Code?
-            do throws(ASCII.Code.Error) {
-                code = try ASCII.Code(byte)
-            } catch {
-                code = nil
-            }
-            if code == ASCII.Code.lessThanSign {
-                inBrackets = true
-                current = []
-            } else if code == ASCII.Code.greaterThanSign {
-                inBrackets = false
-                if !current.isEmpty {
-                    let iriString = String(decoding: current, as: UTF8.self)
-                    do throws(IETF.RFC.`3987`.IRI.Error) {
-                        let iri = try IETF.RFC.`3987`.IRI(iriString)
-                        iris.append(iri)
-                    } catch {
-                        throw Error.invalidIRI(iriString)
-                    }
+        try Self.uncommented(bytes) { index, byte throws(Error) in
+            if byte == ASCII.Code.space.byte || byte == ASCII.Code.htab.byte {
+                if length > 0 { trailing += 1 }
+            } else {
+                length += trailing + 1
+                trailing = 0
+                if first == nil {
+                    first = byte
+                    head = index
                 }
-            } else if inBrackets {
-                current.append(byte)
+                last = byte
+                tail = index
             }
+
+            if byte == ASCII.Code.lessThanSign.byte {
+                opening = bytes.index(after: index)
+            } else if byte == ASCII.Code.greaterThanSign.byte, let start = opening {
+                opening = nil
+                guard start != index else { return }
+                let iriString = String(decoding: bytes[start..<index], as: UTF8.self)
+                do throws(IETF.RFC.`3987`.IRI.Error) {
+                    iris.append(try IETF.RFC.`3987`.IRI(iriString))
+                } catch {
+                    throw Error.invalidIRI(iriString)
+                }
+            }
+        }
+
+        guard length > 0 else { throw Error.empty }
+
+        if length == 2, first == ASCII.Code.N.byte || first == ASCII.Code.n.byte,
+            last == ASCII.Code.O.byte || last == ASCII.Code.o.byte
+        {
+            self = .noPosting
+            return
         }
 
         guard !iris.isEmpty else {
-            throw Error.noURIs(String(decoding: byteArray, as: UTF8.self))
+            if let head, bytes.distance(from: head, to: tail) + 1 == length {
+                throw Error.noURIs(Self.decoded(bytes[head...tail]))
+            }
+            var kept: [Byte] = []
+            try Self.uncommented(bytes) { _, byte throws(Error) in kept.append(byte) }
+            let blank: [Byte] = [ASCII.Code.space.byte, ASCII.Code.htab.byte]
+            let start = kept.firstIndex { !blank.contains($0) } ?? kept.endIndex
+            let end = kept.lastIndex { !blank.contains($0) }.map { $0 + 1 } ?? start
+            throw Error.noURIs(String(decoding: kept[start..<end], as: UTF8.self))
         }
 
         self = .uris(iris)
+    }
+
+    private static func decoded(_ bytes: some Swift::Collection<Byte>) -> String {
+        String(unsafeUninitializedCapacity: bytes.count) { buffer in
+            var count = 0
+            for byte in bytes {
+                unsafe buffer[count] = byte.bitPattern
+                count += 1
+            }
+            return count
+        }
+    }
+
+    private static func uncommented<Bytes: Swift::Collection<Byte>>(
+        _ bytes: Bytes,
+        _ body: (Bytes.Index, Byte) throws(Error) -> Void
+    ) throws(Error) {
+        var depth = 0
+        var inBrackets = false
+        var index = bytes.startIndex
+        while index != bytes.endIndex {
+            let byte = bytes[index]
+            if !inBrackets, byte == ASCII.Code.leftParenthesis.byte {
+                depth += 1
+            } else if !inBrackets, byte == ASCII.Code.rightParenthesis.byte, depth > 0 {
+                depth -= 1
+            } else if depth == 0 {
+                if byte == ASCII.Code.lessThanSign.byte {
+                    inBrackets = true
+                } else if byte == ASCII.Code.greaterThanSign.byte {
+                    inBrackets = false
+                }
+                try body(index, byte)
+            }
+            bytes.formIndex(after: &index)
+        }
     }
 }
 

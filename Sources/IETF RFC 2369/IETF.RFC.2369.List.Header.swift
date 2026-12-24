@@ -246,123 +246,16 @@ extension IETF.RFC.`2369`.List.Header: ASCII.Serializable, Binary.Serializable {
 extension IETF.RFC.`2369`.List.Header: ASCII.Parseable {
 
     public init(_ string: some StringProtocol) {
-        self.init(ascii: string.utf8.lazy.map(Byte.init(bitPattern:)))
+        let text = String(string)
+        self.init(parsing: text.utf8.lazy.map(Byte.init(bitPattern:)))
     }
 
     public init<Bytes: Swift::Collection>(ascii bytes: Bytes)
     where Bytes.Element == Byte {
-        let byteArray = Array(bytes)
+        self.init(parsing: [Byte](bytes))
+    }
 
-        func trimWhitespace(_ arr: [Byte]) -> [Byte] {
-            var result = arr
-            while let firstByte = result.first {
-                let code: ASCII.Code?
-                do throws(ASCII.Code.Error) {
-                    code = try ASCII.Code(firstByte)
-                } catch {
-                    code = nil
-                }
-                guard code == ASCII.Code.space || code == ASCII.Code.htab else { break }
-                result.removeFirst()
-            }
-            while let lastByte = result.last {
-                let code: ASCII.Code?
-                do throws(ASCII.Code.Error) {
-                    code = try ASCII.Code(lastByte)
-                } catch {
-                    code = nil
-                }
-                guard code == ASCII.Code.space || code == ASCII.Code.htab else { break }
-                result.removeLast()
-            }
-            return result
-        }
-
-        func parseIRIs(_ value: [Byte]) -> [IETF.RFC.`3987`.IRI] {
-            var iris: [IETF.RFC.`3987`.IRI] = []
-            var current: [Byte] = []
-            var inBrackets = false
-
-            for byte in value {
-                let code: ASCII.Code?
-                do throws(ASCII.Code.Error) {
-                    code = try ASCII.Code(byte)
-                } catch {
-                    code = nil
-                }
-                if code == ASCII.Code.lessThanSign {
-                    inBrackets = true
-                    current = []
-                } else if code == ASCII.Code.greaterThanSign {
-                    inBrackets = false
-                    if !current.isEmpty {
-                        let iriString = String(decoding: current, as: UTF8.self)
-                        do throws(IETF.RFC.`3987`.IRI.Error) {
-                            let iri = try IETF.RFC.`3987`.IRI(iriString)
-                            iris.append(iri)
-                        } catch {
-
-                        }
-                    }
-                } else if inBrackets {
-                    current.append(byte)
-                }
-            }
-            return iris
-        }
-
-        var physicalLines: [[Byte]] = []
-        var currentLine: [Byte] = []
-        var previousWasCR = false
-        for byte in byteArray {
-            let code: ASCII.Code?
-            do throws(ASCII.Code.Error) {
-                code = try ASCII.Code(byte)
-            } catch {
-                code = nil
-            }
-            if code == ASCII.Code.lf {
-                if previousWasCR {
-
-                    previousWasCR = false
-                    continue
-                }
-                physicalLines.append(currentLine)
-                currentLine = []
-            } else if code == ASCII.Code.cr {
-                physicalLines.append(currentLine)
-                currentLine = []
-                previousWasCR = true
-            } else {
-                previousWasCR = false
-                currentLine.append(byte)
-            }
-        }
-        if !currentLine.isEmpty {
-            physicalLines.append(currentLine)
-        }
-
-        var lines: [[Byte]] = []
-        var previousPhysicalLineWasNonEmpty = false
-        for line in physicalLines {
-            let startsWithFoldingWhitespace: Bool =
-                line.first.map { byte in
-                    let code: ASCII.Code?
-                    do throws(ASCII.Code.Error) {
-                        code = try ASCII.Code(byte)
-                    } catch {
-                        code = nil
-                    }
-                    return code == ASCII.Code.space || code == ASCII.Code.htab
-                } ?? false
-            if startsWithFoldingWhitespace, previousPhysicalLineWasNonEmpty, !lines.isEmpty {
-                lines[lines.endIndex - 1].append(contentsOf: line)
-            } else if !line.isEmpty {
-                lines.append(line)
-            }
-            previousPhysicalLineWasNonEmpty = !line.isEmpty
-        }
-
+    private init<Bytes: Swift::Collection<Byte>>(parsing bytes: Bytes) {
         var help: IETF.RFC.`3987`.IRI?
         var unsubscribe: [IETF.RFC.`3987`.IRI]?
         var subscribe: [IETF.RFC.`3987`.IRI]?
@@ -370,57 +263,118 @@ extension IETF.RFC.`2369`.List.Header: ASCII.Parseable {
         var owner: [IETF.RFC.`3987`.IRI]?
         var archive: IETF.RFC.`3987`.IRI?
 
-        for line in lines {
-            guard
-                let colonIndex = line.firstIndex(where: { byte in
-                    let code: ASCII.Code?
-                    do throws(ASCII.Code.Error) {
-                        code = try ASCII.Code(byte)
-                    } catch {
-                        code = nil
+        func isWhitespace(_ byte: Byte) -> Bool {
+            byte == ASCII.Code.space.byte || byte == ASCII.Code.htab.byte
+        }
+
+        func isBreak(_ byte: Byte) -> Bool {
+            byte == ASCII.Code.cr.byte || byte == ASCII.Code.lf.byte
+        }
+
+        func trimmed<Text: Swift::Collection<Byte>>(_ text: Text) -> Text.SubSequence {
+            var start = text.startIndex
+            while start != text.endIndex, isWhitespace(text[start]) {
+                text.formIndex(after: &start)
+            }
+            var end = start
+            var index = start
+            while index != text.endIndex {
+                let next = text.index(after: index)
+                if !isWhitespace(text[index]) { end = next }
+                index = next
+            }
+            return text[start..<end]
+        }
+
+        func matches(_ name: some Swift::Collection<Byte>, _ lowercased: String) -> Bool {
+            name.lazy.map { byte in
+                let pattern = byte.bitPattern
+                return (0x41...0x5A).contains(pattern) ? pattern | 0x20 : pattern
+            }.elementsEqual(lowercased.utf8)
+        }
+
+        func parseIRIs(_ value: some Swift::Collection<Byte>) -> [IETF.RFC.`3987`.IRI] {
+            var iris: [IETF.RFC.`3987`.IRI] = []
+            var opening = value.startIndex
+            var index = value.startIndex
+            var inBrackets = false
+
+            while index != value.endIndex {
+                if value[index] == ASCII.Code.lessThanSign.byte {
+                    inBrackets = true
+                    opening = value.index(after: index)
+                } else if value[index] == ASCII.Code.greaterThanSign.byte, inBrackets {
+                    inBrackets = false
+                    if opening != index {
+                        let iriString = String(decoding: value[opening..<index], as: UTF8.self)
+                        do throws(IETF.RFC.`3987`.IRI.Error) {
+                            iris.append(try IETF.RFC.`3987`.IRI(iriString))
+                        } catch {
+
+                        }
                     }
-                    return code == ASCII.Code.colon
-                })
-            else { continue }
+                }
+                value.formIndex(after: &index)
+            }
+            return iris
+        }
 
-            let fieldNameBytes = trimWhitespace(Array(line[..<colonIndex]))
-            let fieldValueBytes = trimWhitespace(Array(line[(colonIndex + 1)...]))
+        func read(_ line: some Swift::Collection<Byte>) {
+            guard let colon = line.firstIndex(of: ASCII.Code.colon.byte) else { return }
 
-            let fieldName = String(decoding: fieldNameBytes, as: UTF8.self).lowercased()
+            let name = trimmed(line[..<colon])
+            let value = trimmed(line[line.index(after: colon)...])
 
-            switch fieldName {
-            case "list-help":
-                let iris = parseIRIs(fieldValueBytes)
-                help = iris.first
-
-            case "list-unsubscribe":
-                let iris = parseIRIs(fieldValueBytes)
+            if matches(name, "list-help") {
+                help = parseIRIs(value).first
+            } else if matches(name, "list-unsubscribe") {
+                let iris = parseIRIs(value)
                 unsubscribe = iris.isEmpty ? nil : iris
-
-            case "list-subscribe":
-                let iris = parseIRIs(fieldValueBytes)
+            } else if matches(name, "list-subscribe") {
+                let iris = parseIRIs(value)
                 subscribe = iris.isEmpty ? nil : iris
-
-            case "list-post":
-
+            } else if matches(name, "list-post") {
                 do throws(IETF.RFC.`2369`.List.Post.Error) {
-                    post = try IETF.RFC.`2369`.List.Post(ascii: fieldValueBytes)
+                    post = try IETF.RFC.`2369`.List.Post(parsing: value)
                 } catch {
                     post = nil
                 }
-
-            case "list-owner":
-                let iris = parseIRIs(fieldValueBytes)
+            } else if matches(name, "list-owner") {
+                let iris = parseIRIs(value)
                 owner = iris.isEmpty ? nil : iris
-
-            case "list-archive":
-                let iris = parseIRIs(fieldValueBytes)
-                archive = iris.first
-
-            default:
-                break
+            } else if matches(name, "list-archive") {
+                archive = parseIRIs(value).first
             }
         }
+
+        func read(field range: Range<Bytes.Index>) {
+            read(bytes[range].lazy.filter { $0 != ASCII.Code.cr.byte && $0 != ASCII.Code.lf.byte })
+        }
+
+        var field: Range<Bytes.Index>?
+        var start = bytes.startIndex
+        while start != bytes.endIndex {
+            let end = bytes[start...].firstIndex(where: isBreak) ?? bytes.endIndex
+
+            if start == end {
+                if let field { read(field: field) }
+                field = nil
+            } else if let open = field, isWhitespace(bytes[start]) {
+                field = open.lowerBound..<end
+            } else {
+                if let field { read(field: field) }
+                field = start..<end
+            }
+
+            guard end != bytes.endIndex else { break }
+            start = bytes.index(after: end)
+            if bytes[end] == ASCII.Code.cr.byte, start != bytes.endIndex,
+                bytes[start] == ASCII.Code.lf.byte
+            {
+                bytes.formIndex(after: &start)
+            }
+        }
+        if let field { read(field: field) }
 
         self.init(
             __unchecked: (),
