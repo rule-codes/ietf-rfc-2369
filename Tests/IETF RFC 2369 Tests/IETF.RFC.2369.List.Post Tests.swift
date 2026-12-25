@@ -1,3 +1,4 @@
+import Binary
 import IETF_RFC_3987
 import Testing
 
@@ -58,6 +59,26 @@ extension `IETF.RFC.2369.List.Post Tests` {
         @Test
         func `A raw value without a URI or NO gives no post`() {
             #expect(IETF.RFC.`2369`.List.Post(rawValue: "mailto:list@host.com") == nil)
+        }
+
+        @Test
+        func `ASCII bytes read as the URI they bracket`() throws {
+            let post = try IETF.RFC.`2369`.List.Post(ascii: [Byte](utf8: "<mailto:list@host.com>"))
+            #expect(post == .uris([IETF.RFC.`3987`.IRI("mailto:list@host.com")]))
+        }
+
+        @Test
+        func `ASCII bytes without a URI or NO are refused with their text`() {
+            #expect(throws: IETF.RFC.`2369`.List.Post.Error.noURIs("mailto:list@host.com")) {
+                try IETF.RFC.`2369`.List.Post(ascii: [Byte](utf8: " mailto:list@host.com "))
+            }
+        }
+
+        @Test
+        func `A refusal names the value without the comment inside it and the blanks around it`() {
+            #expect(throws: IETF.RFC.`2369`.List.Post.Error.noURIs("write  us")) {
+                try IETF.RFC.`2369`.List.Post(" \twrite (by mail) us\t ")
+            }
         }
     }
 }

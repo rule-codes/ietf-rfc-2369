@@ -93,5 +93,15 @@ extension `IETF.RFC.2369.List.Header Tests` {
         func `A field without a readable IRI is left out`() {
             #expect(IETF.RFC.`2369`.List.Header("List-Help: <no scheme>\r\n") == IETF.RFC.`2369`.List.Header())
         }
+
+        @Test
+        func `ASCII bytes read as their fields, and a refused List-Post is left out`() {
+            let header = IETF.RFC.`2369`.List.Header(
+                ascii: [Byte](
+                    utf8: "List-Help: <https://host.com/help>\r\nList-Post: mailto:list@host.com\r\n"
+                )
+            )
+            #expect(header == IETF.RFC.`2369`.List.Header(help: "https://host.com/help"))
+        }
     }
 }
