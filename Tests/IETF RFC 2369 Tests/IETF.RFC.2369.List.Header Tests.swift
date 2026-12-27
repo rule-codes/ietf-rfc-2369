@@ -1,3 +1,4 @@
+import Binary
 import IETF_RFC_3987
 import Testing
 
@@ -102,6 +103,92 @@ extension `IETF.RFC.2369.List.Header Tests` {
                 )
             )
             #expect(header == IETF.RFC.`2369`.List.Header(help: "https://host.com/help"))
+        }
+
+        @Test
+        func `Bytes keep an IRI as it is, and ASCII codes percent-encode it`() {
+            let header = IETF.RFC.`2369`.List.Header(
+                help: "https://host.com/é",
+                unsubscribe: ["https://host.com/a", "https://host.com/b"],
+                subscribe: ["https://host.com/c", "https://host.com/d"],
+                post: .noPosting,
+                owner: ["https://host.com/e", "https://host.com/f"],
+                archive: "https://host.com/g"
+            )
+            func text(_ help: String) -> String {
+                """
+                List-Help: <https://host.com/\(help)>\r
+                List-Unsubscribe: <https://host.com/a>, <https://host.com/b>\r
+                List-Subscribe: <https://host.com/c>, <https://host.com/d>\r
+                List-Post: NO\r
+                List-Owner: <https://host.com/e>, <https://host.com/f>\r
+                List-Archive: <https://host.com/g>\r
+
+                """
+            }
+            #expect([Byte](header) == [Byte](utf8: text("é")))
+            #expect(String(ascii: header.codes) == text("%C3%A9"))
+        }
+
+        @Test
+        func `Fields with an empty list are not written`() {
+            let header = IETF.RFC.`2369`.List.Header(unsubscribe: [], subscribe: [], owner: [])
+            #expect(header.codes.isEmpty)
+            #expect([Byte](header).isEmpty)
+            #expect([String: String](listHeader: header).isEmpty)
+        }
+
+        @Test(arguments: ["\r\n", "\r", "\n"])
+        func `Each kind of line end parts the fields, and the last one may be missing`(_ end: String) {
+            let header = IETF.RFC.`2369`.List.Header(
+                "\(end)List-Help: <a:b>\(end)\(end) <c:d>\(end)List-Owner:\(end)\t<e:f>\(end)\(end)List-Archive: <g:h>"
+            )
+            #expect(header == IETF.RFC.`2369`.List.Header(help: "a:b", owner: ["e:f"], archive: "g:h"))
+        }
+
+        @Test(arguments: ["LIST-HELP", "list-help", " \tList-Help\t "])
+        func `A field name is read in any case, with blanks around it`(_ name: String) {
+            #expect(
+                IETF.RFC.`2369`.List.Header("\(name): <a:b>") == IETF.RFC.`2369`.List.Header(help: "a:b")
+            )
+        }
+
+        @Test(arguments: ["List-Hel", "List-Helps", "List- Help", "List-Help\u{80}", "\u{80}", "Subject", ""])
+        func `Another field name is passed over`(_ name: String) {
+            #expect(IETF.RFC.`2369`.List.Header("\(name): <a:b>") == IETF.RFC.`2369`.List.Header())
+        }
+
+        @Test
+        func `A field name that is not ASCII is passed over`() {
+            #expect(
+                IETF.RFC.`2369`.List.Header(ascii: [Byte(bitPattern: 0x80)] + [Byte](utf8: ": <a:b>"))
+                    == IETF.RFC.`2369`.List.Header()
+            )
+        }
+
+        @Test
+        func `A line without a colon is passed over`() {
+            #expect(
+                IETF.RFC.`2369`.List.Header("List-Help\r\nList-Archive: <a:b>\r\n")
+                    == IETF.RFC.`2369`.List.Header(archive: "a:b")
+            )
+        }
+
+        @Test
+        func `Lists without a readable IRI are left out`() {
+            #expect(
+                IETF.RFC.`2369`.List.Header(
+                    "List-Unsubscribe: <no scheme>\r\nList-Subscribe: <>\r\nList-Owner: <a:b\r\nList-Archive: a:b>"
+                ) == IETF.RFC.`2369`.List.Header()
+            )
+        }
+
+        @Test
+        func `An IRI starts at the last opening bracket before its closing one`() {
+            #expect(
+                IETF.RFC.`2369`.List.Header("List-Owner: <a:b <c:d>> <no scheme>, <e:f>")
+                    == IETF.RFC.`2369`.List.Header(owner: ["c:d", "e:f"])
+            )
         }
     }
 }

@@ -1,0 +1,9 @@
+[
+  {
+    "place": "Sources/IETF RFC 2369/IETF.RFC.2369.List.swift trimmed unseen",
+    "digest": "d2658f3cd5ceaf00-8a67626171b6b3eb",
+    "claim": "safe",
+    "reason": "The initializer stops only when the closure returns more than the capacity or leaves returned bytes unwritten. The loop writes buffer[count] and then adds one to count, only while count < buffer.count, and length is only ever set to that count, so the length it returns is at most the capacity and every byte below it is written.",
+    "writer": 10157
+  }
+]

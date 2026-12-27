@@ -46,5 +46,34 @@
                 Benchmark.consume(Self.post(ascii: bytes))
             }
         }
+
+        static let full = IETF.RFC.`2369`.List.Header(
+            help: "https://host.com/help",
+            unsubscribe: ["mailto:list@host.com?subject=unsubscribe", "https://host.com/unsubscribe"],
+            subscribe: ["mailto:list@host.com?subject=subscribe"],
+            post: .uris(["mailto:list@host.com"]),
+            owner: ["mailto:listmom@host.com"],
+            archive: "https://host.com/archive"
+        )
+
+        @Test
+        func `IETF.RFC.2369.List.Header.serialize(_:into:) writes every field as bytes`() {
+            let header = Self.full
+            Self.record("IETF.RFC.`2369`.List.Header.serialize(_:into:) as bytes", expected: 30) {
+                var buffer: [Byte] = []
+                IETF.RFC.`2369`.List.Header.serialize(header, into: &buffer)
+                Benchmark.consume(buffer)
+            }
+        }
+
+        @Test
+        func `IETF.RFC.2369.List.Header.serialize(_:into:) writes every field as ASCII codes`() {
+            let header = Self.full
+            Self.record("IETF.RFC.`2369`.List.Header.serialize(_:into:) as ASCII codes", expected: 30) {
+                var buffer: [ASCII.Code] = []
+                IETF.RFC.`2369`.List.Header.serialize(header, into: &buffer)
+                Benchmark.consume(buffer)
+            }
+        }
     }
 #endif

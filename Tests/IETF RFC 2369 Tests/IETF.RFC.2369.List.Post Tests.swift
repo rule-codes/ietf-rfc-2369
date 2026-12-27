@@ -80,5 +80,50 @@ extension `IETF.RFC.2369.List.Post Tests` {
                 try IETF.RFC.`2369`.List.Post(" \twrite (by mail) us\t ")
             }
         }
+
+        @Test
+        func `A post is written as ASCII codes and as bytes`() {
+            #expect(IETF.RFC.`2369`.List.Post.noPosting.codes == [.N, .O])
+            #expect([Byte](IETF.RFC.`2369`.List.Post.noPosting) == [Byte](utf8: "NO"))
+            let post = IETF.RFC.`2369`.List.Post.uris(["https://host.com/é", "mailto:list@host.com"])
+            #expect(String(ascii: post.codes) == "<https://host.com/%C3%A9>, <mailto:list@host.com>")
+            #expect([Byte](post) == [Byte](utf8: "<https://host.com/é>, <mailto:list@host.com>"))
+        }
+
+        @Test(arguments: [
+            ("", IETF.RFC.`2369`.List.Post.Error.empty),
+            (" \t(only a comment) ", .empty),
+            ("<> <a:b", .noURIs("<> <a:b")),
+            ("nay", .noURIs("nay")),
+            ("a) b", .noURIs("a) b")),
+            ("<a> (b) (c", .invalidIRI("a")),
+            ("<x (y)> z", .invalidIRI("x (y)")),
+        ])
+        func `A refusal names what is wrong`(_ value: String, _ error: IETF.RFC.`2369`.List.Post.Error) {
+            #expect(throws: error) { try IETF.RFC.`2369`.List.Post(value) }
+            #expect(throws: error) { try IETF.RFC.`2369`.List.Post(ascii: [Byte](utf8: value)) }
+        }
+
+        @Test
+        func `A refusal describes itself with the value in quotes`() {
+            #expect(IETF.RFC.`2369`.List.Post.Error.empty.description == "List-Post value cannot be empty")
+            #expect(
+                IETF.RFC.`2369`.List.Post.Error.invalidIRI("a").description == "Invalid IRI in List-Post: 'a'"
+            )
+            #expect(
+                IETF.RFC.`2369`.List.Post.Error.noURIs("nay").description
+                    == "No valid URIs found in List-Post: 'nay'"
+            )
+        }
+
+        @Test
+        func `A comment after an IRI may hold a bracketed one, which is not read`() throws {
+            #expect(try IETF.RFC.`2369`.List.Post("<a:b> (not <c:d>) <e:f>") == .uris(["a:b", "e:f"]))
+        }
+
+        @Test
+        func `A lone parenthesis inside brackets opens no comment`() throws {
+            #expect(try IETF.RFC.`2369`.List.Post("<a:b?(> <e:f>") == .uris(["a:b?(", "e:f"]))
+        }
     }
 }
