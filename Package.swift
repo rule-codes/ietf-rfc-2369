@@ -22,6 +22,7 @@ let package = Package(
         .package(url: "https://github.com/rule-codes/ietf-rfc-3987", branch: "main"),
         .package(url: "https://github.com/rule-codes/ascii", branch: "main", traits: ["Parser", "Serializer"]),
         .package(url: "https://github.com/rule-codes/binary", branch: "main", traits: ["Serializer"]),
+        .package(url: "https://github.com/rule-codes/standard-library-extensions", branch: "main"),
     ],
     targets: [
         .target(
@@ -40,6 +41,7 @@ let package = Package(
                 .product(name: "IETF RFC 3987", package: "ietf-rfc-3987"),
                 .target(name: "IETF RFC 2369"),
                 .product(name: "Binary", package: "binary"),
+                .product(name: "Standard Library Extensions Test Support", package: "standard-library-extensions"),
             ]
         ),
     ],

@@ -1,5 +1,6 @@
 import Binary
 import IETF_RFC_3987
+import Standard_Library_Extensions_Test_Support
 import Testing
 
 @testable import IETF_RFC_2369
@@ -255,7 +256,7 @@ extension `IETF.RFC.2369.List.Header Tests` {
             #expect(set.count == 2)
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `List.Header is Sendable`() async {
             let headers = IETF.RFC.`2369`.List.Header(
                 help: IETF.RFC.`3987`.IRI("https://example.com/help")
