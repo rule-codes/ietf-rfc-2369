@@ -63,14 +63,14 @@ extension `IETF.RFC.2369.List.Post Tests` {
 
         @Test
         func `ASCII bytes read as the URI they bracket`() throws {
-            let post = try IETF.RFC.`2369`.List.Post(ascii: [Byte](utf8: "<mailto:list@host.com>"))
+            let post = try IETF.RFC.`2369`.List.Post(ascii: "<mailto:list@host.com>")
             #expect(post == .uris([IETF.RFC.`3987`.IRI("mailto:list@host.com")]))
         }
 
         @Test
         func `ASCII bytes without a URI or NO are refused with their text`() {
             #expect(throws: IETF.RFC.`2369`.List.Post.Error.noURIs("mailto:list@host.com")) {
-                try IETF.RFC.`2369`.List.Post(ascii: [Byte](utf8: " mailto:list@host.com "))
+                try IETF.RFC.`2369`.List.Post(ascii: " mailto:list@host.com ")
             }
         }
 
@@ -101,7 +101,7 @@ extension `IETF.RFC.2369.List.Post Tests` {
         ])
         func `A refusal names what is wrong`(_ value: String, _ error: IETF.RFC.`2369`.List.Post.Error) {
             #expect(throws: error) { try IETF.RFC.`2369`.List.Post(value) }
-            #expect(throws: error) { try IETF.RFC.`2369`.List.Post(ascii: [Byte](utf8: value)) }
+            #expect(throws: error) { try IETF.RFC.`2369`.List.Post(ascii: value) }
         }
 
         @Test

@@ -97,11 +97,7 @@ extension `IETF.RFC.2369.List.Header Tests` {
 
         @Test
         func `ASCII bytes read as their fields, and a refused List-Post is left out`() {
-            let header = IETF.RFC.`2369`.List.Header(
-                ascii: [Byte](
-                    utf8: "List-Help: <https://host.com/help>\r\nList-Post: mailto:list@host.com\r\n"
-                )
-            )
+            let header = IETF.RFC.`2369`.List.Header(ascii: "List-Help: <https://host.com/help>\r\nList-Post: mailto:list@host.com\r\n")
             #expect(header == IETF.RFC.`2369`.List.Header(help: "https://host.com/help"))
         }
 
