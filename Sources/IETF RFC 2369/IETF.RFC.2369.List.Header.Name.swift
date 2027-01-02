@@ -11,7 +11,7 @@ extension IETF.RFC.`2369`.List.Header {
 
         init(_ codes: [ASCII.Code]) {
             self.codes = codes
-            self.bytes = codes.map(\.byte)
+            self.bytes = codes.map { $0.byte }
         }
     }
 }
